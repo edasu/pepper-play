@@ -1,4 +1,6 @@
 .DS_Store
 *.pyc
+__pycache__/
 .venv/
-voice/models/
+models/
+.voice_cache/
