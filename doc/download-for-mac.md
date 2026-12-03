@@ -1,30 +1,36 @@
-# Pepper simulator on a Mac (Choregraphe 2.8.8)
+# Pepper simulator on a Mac with Python 3
+
+How to set up everything on a Mac so a virtual Pepper in Choregraphe can wave, talk with a natural voice, and hold a conversation with you.
+
+| Part | Tool | What it does |
+|---|---|---|
+| Simulator | Choregraphe 2.8.8 | Shows a virtual Pepper and runs its robot software (NAOqi) |
+| Body | `qi` (Python 3) | Connects the Python scripts to Pepper |
+| Voice | Kokoro (`kokoro-onnx`) | Turns Pepper's words into speech on the Mac |
+| Ears | Whisper (`faster-whisper`) | Turns your voice into text |
+| Brain | Ollama + `llama3.2` | Writes Pepper's replies, on your Mac |
+
+No Python 2.7 and no NAOqi Python SDK are needed.
 
 ## Tested on
 
 | macOS | Chip | Result |
 |---|---|---|
-| 27.0 | Apple Silicon (arm64) | Choregraphe 2.8.8 opens and shows a virtual Pepper |
+| 27.0 | Apple Silicon (arm64) | Choregraphe 2.8.8 runs a virtual Pepper; `hello.py`, `say_hi.py` and `chat.py` work with Python 3.12 |
 
-## 1. Download links for Mac
-
-"Maker" here means Maxtronics, Aldebaran's successor.
+## 1. What to download
 
 | What | Download | Note |
 |---|---|---|
-| **Choregraphe 2.8.8 (use this)** | [Choregraphe-2.8.8-mac-standalone.zip](https://community-static.aldebaran.com/resources/2.8.8/Choregraphe-2.8.8-mac-standalone.zip) | From the [maker's Choregraphe page](https://maxtronics.com/en/choregraphe-software/) |
-| Python SDK 2.8.7.4 (optional) | [pynaoqi mac64 .tar.gz](https://community-static.aldebaran.com/resources%2F2.8.7%2FPython%20SDK%2Fpynaoqi-python2.7-2.8.7.4-mac64-20210818_140159.tar.gz) | From the [maker's SDK page](https://maxtronics.com/en/software-development-kit/). Needs Python 2.7. Not tested. |
-| Python 2.7.18 (only for the SDK) | [python.org release page](https://python.org/downloads/release/python-2718), "macOS 64-bit installer" | Old Python with no security updates |
-| Choregraphe 2.5.10.7 (old Macs only) | [RobotLAB downloads page](https://www.robotlab.com/choregraphe-downloads/) | Third-party reseller. The installer is 32-bit, so it needs macOS 10.14 or older. |
-
-You only need the first row to play.
-
-**SDK warning:** the [maker's SDK install guide](https://support.aldebaran.com/support/solutions/articles/80001017327-python-sdk-installation-guide) says to disable System Integrity Protection on a Mac. Do **not** do this. If the SDK will not load with it on, write Python inside Choregraphe instead.
+| **Choregraphe 2.8.8** | [Choregraphe-2.8.8-mac-standalone.zip](https://community-static.aldebaran.com/resources/2.8.8/Choregraphe-2.8.8-mac-standalone.zip) | From the [maker's Choregraphe page](https://maxtronics.com/en/choregraphe-software/). "Maker" means Maxtronics, Aldebaran's successor. |
+| **Homebrew** | [brew.sh](https://brew.sh) | Installs uv and Ollama |
+| **uv** | `brew install uv` | Installs Python 3.12 and all packages for the project |
+| **Ollama** | `brew install ollama` | Runs the AI model locally |
+| **Kokoro model files** | Step 5 below | About 340 MB in total |
 
 ## 2. Before you start
 
-- On Apple Silicon you need **Rosetta**, because the program is 64-bit Intel.
-- Rosetta works up to macOS 27.
+- On Apple Silicon you need **Rosetta**, because Choregraphe is a 64-bit Intel program. Rosetta works up to macOS 27.
 - If macOS offers to install Rosetta, click Install. Or run this (needs internet):
 
 ```bash
@@ -33,9 +39,9 @@ softwareupdate --install-rosetta
 
 - Intel Macs: not tested.
 
-## 3. First run
+## 3. Install and open Choregraphe
 
-1. Download the zip and double-click it. You get a folder `Choregraphe 2.8.8` with `Choregraphe.app` and `README.txt`.
+1. Download [the Choregraphe 2.8.8 zip](https://community-static.aldebaran.com/resources/2.8.8/Choregraphe-2.8.8-mac-standalone.zip) (see [section 1](#1-what-to-download)) and double-click it. You get a folder `Choregraphe 2.8.8` with `Choregraphe.app` and `README.txt`.
 2. Open Terminal, paste this, press Return:
 
 ```bash
@@ -47,51 +53,93 @@ softwareupdate --install-rosetta
 5. In Terminal press the Up arrow, then Return. Click **Open Anyway**.
 6. The first start is slow.
 
-## 4. Every time after
+Every time after, run the same command from step 2. Start it from Terminal, not from the app icon.
 
-Run the same command from step 2.
-
-- Start it from Terminal, not from the app icon.
-
-## 5. Use Pepper (talking not yet tried)
-
-If Pepper does not show in the Robot view:
+### Connect the virtual Pepper
 
 1. Connection tab → **Connect to virtual robot**.
-2. Edit → Preferences → **Virtual robot** tab → Robot Model → choose Pepper.
+2. If Pepper does not show in the Robot view: Edit → Preferences → **Virtual robot** tab → Robot Model → choose Pepper.
+3. On the same Virtual robot tab, note the **port** (for example `50711`). The scripts need it. It can change each time Choregraphe starts.
 
-To make Pepper talk:
+## 4. Set up the Python project
 
-1. Drag a **Say** box onto the middle panel, connect it to the start input, press **Play**. Menus may differ.
-2. The words appear in the Robot view.
+```bash
+brew install uv
+cd ~/code/pepper-play
+uv sync
+```
 
-## 6. If something goes wrong
+`uv sync` reads `pyproject.toml`, installs **Python 3.12** and every package into `.venv/`:
 
-| What you see | What to do |
-|---|---|
-| No "Open Anyway" button | It shows for about an hour after a blocked attempt. Run the command again. |
-| Control-click → Open does not help | Apple removed that bypass from macOS Sequoia. Use section 3. |
-| 3D view crashed | Choose "Try once without the 3D". |
-| `no such file or directory` | The folder is somewhere else. Drag the Choregraphe icon into Terminal, delete the space at the end, add `/Contents/MacOS/choregraphe`. |
-| `Operation not permitted` on Downloads | Terminal cannot search that folder. Drag the item into Terminal instead. |
-| `bad CPU type` | You have the old 32-bit installer. Use 2.8.8. |
+- `qi`: talks to Pepper
+- `kokoro-onnx`: the voice
+- `faster-whisper`: the ears
+- `sounddevice`: microphone and speakers
+
+The project needs Python 3.12 exactly: `qi` has no wheels for 3.13 or newer yet, and uv picks the right version by itself.
+
+## 5. Set up the voice (Kokoro)
+
+Kokoro needs two model files in a `models/` folder (not in git):
+
+```bash
+cd ~/code/pepper-play
+mkdir -p models && cd models
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+cd ..
+```
+
+| File | Size | What it is |
+|---|---|---|
+| `kokoro-v1.0.onnx` | 310 MB | The voice AI model |
+| `voices-v1.0.bin` | 27 MB | All the different voices |
+
+## 6. Set up the brain (Ollama)
+
+```bash
+brew install ollama
+brew services start ollama   # keeps Ollama running in the background
+ollama pull llama3.2         # about 2 GB
+ollama list                  # should show llama3.2
+```
+
+## 6. Run Pepper
+
+Choregraphe must be open and connected to the virtual robot (section 3). Use your port in place of `50711`.
+
+```bash
+cd ~/code/pepper-play
+uv run papper/hello.py 50711    # Pepper says hello
+uv run papper/say_hi.py 50711   # Pepper waves while saying hi
+uv run papper/chat.py 50711     # Talk with Pepper; say "bye" to stop
+```
+
+- The words show in Choregraphe's Robot view, and you hear them from the Mac's speakers. The virtual robot itself makes no sound.
+- The first `chat.py` run downloads Whisper's model (about 150 MB).
+- macOS asks for microphone access the first time: allow it for Terminal or Visual Studio Code.
+
+All settings (port, voice, AI model, microphone or typing) are in `pepper_chat/settings.py`.
 
 ## 7. Quick checks
 
 ```bash
 sw_vers -productVersion
 uname -m
-file "$HOME/Downloads/Choregraphe 2.8.8/Choregraphe.app/Contents/Resources/choregraphe-2.8.8-mac/bin/choregraphe-bin"
+uv run python --version
+uv run python -c "import qi, kokoro_onnx, faster_whisper; print('packages OK')"
+ollama list
 ```
 
-You should see your macOS version, `arm64` on Apple Silicon, and a line ending `x86_64`.
+You should see your macOS version, `arm64` on Apple Silicon, `Python 3.12.x`, `packages OK`, and `llama3.2` in the list.
 
 ## 8. Cautions
 
-- The app is **not signed**, so a Mac cannot confirm who made it or that it is unchanged.
-- Download only from the links above.
-- Do not turn off Mac security for all apps, and do not use `sudo` for this.
+- Choregraphe is **not signed**, so a Mac cannot confirm who made it or that it is unchanged. Download only from the links above.
+- Do not turn off Mac security for all apps (including System Integrity Protection), and do not use `sudo` for this.
 - On a work or university computer, check the IT rules about unsigned apps first.
+- Kokoro, Whisper and Ollama run offline: your voice and text stay on the Mac.
+- Pepper's voice is computer-generated when you demo it.
 
 ## Sources
 
@@ -99,4 +147,7 @@ You should see your macOS version, `arm64` on Apple Silicon, and a line ending `
 - Apple, Open Anyway: https://support.apple.com/en-ke/guide/mac-help/mh40617/26/mac/26
 - Apple, Control-click change: https://developer.apple.com/news/?id=saqachfa
 - Apple, Rosetta: https://support.apple.com/mr-in/102527
-- Older Aldebaran docs (mirror), Say box: https://fileadmin.cs.lth.se/robot/nao/doc/getting_started/helloworld_choregraphe.html
+- `qi` Python 3 package: https://pypi.org/project/qi/
+- Kokoro model files: https://github.com/thewh1teagle/kokoro-onnx
+- uv: https://docs.astral.sh/uv/
+- Ollama: https://ollama.com
