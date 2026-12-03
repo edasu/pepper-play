@@ -1,0 +1,9 @@
+[project]
+name = "pepper-voice"
+version = "0.1.0"
+description = "Pepper's Mac voice: speaks text with Kokoro (Python 3, separate from the Python 2.7 NAOqi env)"
+requires-python = ">=3.13"
+dependencies = [
+    "kokoro-onnx>=0.6.1",
+    "sounddevice>=0.5.6",
+]
