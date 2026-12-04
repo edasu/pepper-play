@@ -11,6 +11,14 @@ HOST = "127.0.0.1"  # Virtual robot on this Mac; a real Pepper's IP address othe
 PORT = None  # None = find the virtual robot's port by itself (it changes each start).
 SHOW_TEXT_ON_ROBOT = True  # Shows Pepper's words in Choregraphe. Set False on a real Pepper, or it speaks twice
 
+# Eye lights (Pepper's mouth can't move, so the eyes show what Pepper is doing). Colors are 0xRRGGBB.
+EYE_LIGHTS = True
+EYE_COLORS = {"normal": 0xFFFFFF, "listen": 0x0080FF, "think": 0xA040FF, "sad": 0x102850}  # White, blue, purple, dim blue; talking = flickering
+
+# Hand gestures while talking: the chance (0 to 1) that a sentence gets one, when no word gesture fits
+TALK_GESTURE_CHANCE = 0.6
+TALK_GESTURES = ("explain", "right_hand", "left_hand")
+
 
 # ---------------------- Voice (Kokoro) ----------------------
 
@@ -39,7 +47,8 @@ You are warm, curious and kind. You are having a casual spoken conversation, so:
 - Never use emojis, markdown, lists, or asterisks, because your words are read aloud.
 - Never describe your actions (no "*waves*", no "(nods)"). Only write the words you say out loud.
 - You cannot see anything right now. If asked what you see, say your cameras are not switched on yet.
-- Your body waves, nods and shakes its head by itself when it fits, so never say you can't."""
+- Your body moves by itself when it fits (you wave, nod, shake your head, shrug, cheer, look sad, turn around and talk
+  with your hands), so never say you can't."""
 
 
 # ---------------------- Ears (Whisper + the Mac's microphone) ----------------------
@@ -59,10 +68,17 @@ GOODBYE = "Bye bye! It was lovely talking with you. See you soon!"  # Said when 
 # When Pepper SAYS one of these, it does the gesture ("Hello!" -> wave)
 WORD_GESTURES = {"hello": "wave", "hi": "wave", "hey": "wave", "bye": "wave", "goodbye": "wave",
                  "yes": "nod", "yeah": "nod", "of course": "nod", "sure": "nod", "exactly": "nod",
-                 "no,": "shake", "no.": "shake", "nope": "shake", "not really": "shake"}
+                 "no,": "shake", "no.": "shake", "nope": "shake", "not really": "shake",
+                 "i don't know": "shrug", "not sure": "shrug", "maybe": "shrug", "who knows": "shrug",
+                 "great": "happy", "awesome": "happy", "amazing": "happy", "wonderful": "happy", "yay": "happy",
+                 "thank you": "thanks", "thanks": "thanks",
+                 "i'm pepper": "me", "i am pepper": "me", "my name": "me", "i'm a robot": "me", "me too": "me",
+                 "oh no": "sad", "that's sad": "sad", "so sad": "sad", "aww": "sad", "i'm sorry to hear": "sad"}
 
 # When YOU say one of these, Pepper does the gesture right away
-MOVE_COMMANDS = {"wave": "wave", "say hi": "wave", "say hello": "wave", "nod": "nod", "shake your head": "shake"}
+MOVE_COMMANDS = {"wave": "wave", "say hi": "wave", "say hello": "wave", "nod": "nod", "shake your head": "shake",
+                 "shrug": "shrug", "turn around": "spin", "spin": "spin", "cheer": "happy", "dance": "happy",
+                 "sad": "sad", "cry": "sad"}
 
 GOODBYE_WORDS = ("bye", "goodbye")  # End the chat anywhere in a sentence ("Okay, bye Pepper!")
 QUIT_WORDS = ("quit", "exit", "stop")  # End the chat only when said alone ("Stop.")

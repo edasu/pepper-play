@@ -32,8 +32,9 @@ class Ears:
             )
         self.noise_level = float(np.sqrt(np.mean(audio**2)))
 
-    def record(self) -> np.ndarray:
-        # Waits for you to start talking, then records until you've been quiet for SILENCE_SECONDS
+    def record(self, on_start=None) -> np.ndarray:
+        # Waits for you to start talking, then records until you've been quiet for SILENCE_SECONDS.
+        # on_start (optional) is called the moment you start talking.
         sd.wait()  # Never record while Pepper is talking, or it would hear itself
         threshold = max(self.noise_level * 3, 0.01)  # Louder than this = you're talking
         block = int(RATE * BLOCK_SECONDS)
@@ -46,6 +47,8 @@ class Ears:
                 if not started:
                     chunks = (chunks + [chunk])[-3:]  # Keep a little audio from just before you spoke
                     started = loud
+                    if started and on_start:
+                        on_start()
                     continue
                 chunks.append(chunk)
                 quiet_blocks = 0 if loud else quiet_blocks + 1

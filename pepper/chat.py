@@ -4,6 +4,7 @@
 # Everything is loaded once at the start, so each reply is fast.
 # Usage:  uv run pepper/chat.py [port]        (needs Ollama running: `ollama serve`)
 
+import random
 import time
 import urllib.error
 
@@ -21,22 +22,36 @@ brain.warm_up()
 messages = [{"role": "system", "content": settings.SYSTEM_PROMPT}]  # Conversation history
 
 
+def talk_gesture(text: str) -> str | None:
+    # "Yes!" -> nod. No word fits: often a hand gesture, so Pepper doesn't talk standing still
+    if word_gesture(text):
+        return word_gesture(text)
+    if random.random() < settings.TALK_GESTURE_CHANCE:
+        return random.choice(settings.TALK_GESTURES)
+    return None
+
+
 def speak(text: str) -> None:
-    # One sentence: make the audio, start playing it (without waiting), show it, and gesture if it fits
+    # One sentence: make the audio, start playing it (without waiting), show it, and gesture
     audio = voice.prepare(text)
     print(f"Pepper: {text}")
     voice.play(audio)  # Waits for the previous sentence, then starts this one
     body.show(text)
-    if word_gesture(text):  # "Yes!" -> nod
-        body.gesture(word_gesture(text))
+    body.talking()
+    gesture = talk_gesture(text)
+    if gesture:
+        body.gesture(gesture)
+    else:
+        body.relax()  # Stop thinking: hand down from the chin
 
 
 def listen() -> tuple[str, float]:
-    # Returns what you said (or typed), and when you stopped
+    # Returns what you said (or typed), and when you stopped. Pepper looks at you meanwhile.
+    body.listen()
     if not ears:
         return input("You: ").strip(), time.perf_counter()
     print("(listening... talk now)")
-    audio = ears.record()
+    audio = ears.record(on_start=body.heard_you)  # Pepper nods along once you start talking
     stopped_at = time.perf_counter()
     text = ears.transcribe(audio)
     if text:
@@ -49,6 +64,7 @@ try:
         ears.measure_noise()
     body.gesture("wave")
     body.show(settings.GREETING)
+    body.talking()
     voice.say(settings.GREETING)
     messages.append({"role": "assistant", "content": settings.GREETING})
     print("(Say or type bye whenever you want to stop.)")
@@ -60,11 +76,14 @@ try:
         if wants_to_quit(user_text):  # "Bye!": a fixed goodbye, no AI, so Pepper doesn't ask you to stay
             body.gesture("wave")
             body.show(settings.GOODBYE)
+            body.talking()
             voice.say(settings.GOODBYE)
             break
         messages.append({"role": "user", "content": user_text})
         if asked_for_move(user_text):  # "Can you wave?": start moving right away, while the AI writes its reply
             body.gesture(asked_for_move(user_text))
+        else:
+            body.think()  # Hand to chin while the AI writes
 
         reply, first_sound_at = [], 0.0
         try:
